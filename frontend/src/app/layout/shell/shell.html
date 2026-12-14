@@ -1,0 +1,135 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="scroll-progress" aria-hidden="true">
+  <span [style.width.%]="scrollProgress()"></span>
+</div>
+
+<div class="app-shell">
+  <header class="masthead" [class.is-scrolled]="scrolled()">
+    <div class="masthead-inner">
+      <a class="brand" routerLink="/dashboard" (click)="closeMenu()" aria-label="Lead Management home">
+        <span class="brand-mark">LM</span>
+        <span>
+          <strong>Lead Management</strong>
+          <small>Private deal desk</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a
+          class="nav-link"
+          routerLink="/dashboard"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <span class="nav-index">01</span> Dashboard
+        </a>
+        <a class="nav-link" routerLink="/leads" routerLinkActive="active">
+          <span class="nav-index">02</span> Pipeline
+        </a>
+        <a class="nav-link" routerLink="/follow-ups" routerLinkActive="active">
+          <span class="nav-index">03</span> Follow-ups
+        </a>
+        @if (auth.isAdmin()) {
+          <a class="nav-link" routerLink="/users" routerLinkActive="active">
+            <span class="nav-index">04</span> Team
+          </a>
+        }
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary header-cta" routerLink="/leads/new">
+          New lead
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 13 13 3M6 3h7v7" />
+          </svg>
+        </a>
+
+        @if (auth.currentUser(); as user) {
+          <div class="user-chip">
+            <span class="avatar">{{ initial() }}</span>
+            <div class="user-copy">
+              <strong>{{ user.fullName }}</strong>
+              <small>{{ roleLabel() }}</small>
+            </div>
+            <button
+              class="sign-out"
+              type="button"
+              (click)="logout()"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <svg viewBox="0 0 18 18" aria-hidden="true">
+                <path d="M7 3H4.5A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7M11.5 12.5 15 9l-3.5-3.5M7 9h8" />
+              </svg>
+            </button>
+          </div>
+        }
+
+        <button
+          class="menu-toggle"
+          type="button"
+          (click)="toggleMenu()"
+          [attr.aria-expanded]="menuOpen()"
+          aria-label="Open navigation"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (menuOpen()) {
+    <div class="mobile-panel" role="dialog" aria-modal="true" aria-label="Navigation">
+      <div class="mobile-panel-head">
+        <span class="eyebrow">Navigation</span>
+        <button class="icon-btn" type="button" (click)="closeMenu()" aria-label="Close navigation">
+          <svg viewBox="0 0 18 18" aria-hidden="true">
+            <path d="m4 4 10 10M14 4 4 14" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMenu()">
+          <span>01</span> Dashboard
+        </a>
+        <a routerLink="/leads" routerLinkActive="active" (click)="closeMenu()">
+          <span>02</span> Pipeline
+        </a>
+        <a routerLink="/follow-ups" routerLinkActive="active" (click)="closeMenu()">
+          <span>03</span> Follow-ups
+        </a>
+        @if (auth.isAdmin()) {
+          <a routerLink="/users" routerLinkActive="active" (click)="closeMenu()">
+            <span>04</span> Team
+          </a>
+        }
+      </nav>
+
+      @if (auth.currentUser(); as user) {
+        <div class="mobile-user">
+          <div class="user-chip">
+            <span class="avatar">{{ initial() }}</span>
+            <div class="user-copy">
+              <strong>{{ user.fullName }}</strong>
+              <small>{{ roleLabel() }}</small>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button" (click)="logout()">Sign out</button>
+        </div>
+      }
+    </div>
+  }
+
+  <main id="main-content" class="site-main">
+    <router-outlet />
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-mark">LM / {{ year }}</span>
+    <span>Private deal desk</span>
+    <span>Built for focus</span>
+  </footer>
+</div>

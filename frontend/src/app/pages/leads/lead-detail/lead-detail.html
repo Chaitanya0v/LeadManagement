@@ -1,0 +1,441 @@
+@if (loading()) {
+  <div class="loading-row">
+    <span class="spinner spinner-dark"></span>
+    Loading the relationship…
+  </div>
+} @else if (error() && !lead()) {
+  <div class="alert alert-error">{{ error() }}</div>
+  <a class="btn btn-secondary" routerLink="/leads">Back to pipeline</a>
+} @else if (lead(); as lead) {
+  <section class="detail-header" appReveal>
+    <img
+      class="cover-photo"
+      src="/images/meeting.jpg"
+      alt="Colleagues working around a shared table"
+    />
+    <div class="cover-wash" aria-hidden="true"></div>
+
+    <div class="cover-top">
+      <a class="back-link" routerLink="/leads"><span aria-hidden="true">←</span> Pipeline</a>
+      <span>03 / RELATIONSHIP</span>
+    </div>
+
+    <div class="cover-main">
+      <div class="cover-copy">
+        <span class="badge status-{{ lead.status.toLowerCase() }}">{{ label(lead.status) }}</span>
+        <h1>
+          <span>{{ lead.firstName }}</span>
+          @if (lead.lastName) {
+            <em>{{ lead.lastName }}</em>
+          }
+        </h1>
+        <p>{{ lead.companyName || 'Independent' }} <span>/</span> Added {{ lead.createdAt | utcDate }}</p>
+      </div>
+
+      <div class="cover-side">
+        <div class="cover-facts">
+          <div>
+            <span>Estimated value</span>
+            <strong>{{ lead.estimatedValue | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+          </div>
+          <div>
+            <span>Owner</span>
+            <strong>{{ lead.assignedTo?.fullName || 'Unassigned' }}</strong>
+          </div>
+        </div>
+
+        <div class="cover-actions">
+          <a class="btn btn-light" [routerLink]="['/leads', lead.id, 'edit']">Edit</a>
+          @if (canManage()) {
+            <button class="btn cover-delete" type="button" (click)="deleteLead()">
+              Delete
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <span class="cover-caption">LM / RELATIONSHIP / {{ lead.id }}</span>
+  </section>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  <div class="tabs" role="tablist" aria-label="Lead sections">
+    <button
+      type="button"
+      [class.active]="tab() === 'overview'"
+      [attr.aria-selected]="tab() === 'overview'"
+      (click)="tab.set('overview')"
+    >
+      Overview
+    </button>
+    <button
+      type="button"
+      [class.active]="tab() === 'activity'"
+      [attr.aria-selected]="tab() === 'activity'"
+      (click)="tab.set('activity')"
+    >
+      Activity <span class="tab-count">{{ activities().length }}</span>
+    </button>
+    <button
+      type="button"
+      [class.active]="tab() === 'follow-ups'"
+      [attr.aria-selected]="tab() === 'follow-ups'"
+      (click)="tab.set('follow-ups')"
+    >
+      Follow-ups <span class="tab-count">{{ followUps().length }}</span>
+    </button>
+    <button
+      type="button"
+      [class.active]="tab() === 'history'"
+      [attr.aria-selected]="tab() === 'history'"
+      (click)="tab.set('history')"
+    >
+      History
+    </button>
+  </div>
+
+  @if (tab() === 'overview') {
+    <div class="overview-grid" appReveal>
+      <section class="panel brief-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">The brief</p>
+            <h2>Everything on record.</h2>
+          </div>
+          <span class="panel-index">01</span>
+        </div>
+
+        <dl class="detail-list">
+          <div>
+            <dt>Email</dt>
+            <dd>{{ lead.email || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd>{{ lead.phone || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Company</dt>
+            <dd>{{ lead.companyName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Job title</dt>
+            <dd>{{ lead.jobTitle || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd>{{ label(lead.source) }}</dd>
+          </div>
+          <div>
+            <dt>Estimated value</dt>
+            <dd>{{ lead.estimatedValue | currency: 'USD' : 'symbol' : '1.0-0' }}</dd>
+          </div>
+          <div>
+            <dt>Assigned to</dt>
+            <dd>{{ lead.assignedTo?.fullName || 'Unassigned' }}</dd>
+          </div>
+          <div>
+            <dt>Created by</dt>
+            <dd>{{ lead.createdBy.fullName }}</dd>
+          </div>
+          <div>
+            <dt>Last updated</dt>
+            <dd>{{ lead.updatedAt | utcDate }}</dd>
+          </div>
+        </dl>
+
+        <div class="requirements">
+          <p class="eyebrow">Requirements / notes</p>
+          <blockquote>{{ lead.requirements || 'No requirements captured yet.' }}</blockquote>
+        </div>
+      </section>
+
+      <div class="side-stack">
+        @if (canManage()) {
+          <section class="panel side-panel">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Ownership</p>
+                <h2>Assignment.</h2>
+              </div>
+            </div>
+            <form [formGroup]="assignForm" (ngSubmit)="changeAssignment()" class="stack-form">
+              <div class="field">
+                <label for="assignedTo">Owner</label>
+                <select id="assignedTo" formControlName="assignedToId">
+                  <option [ngValue]="null">Unassigned</option>
+                  @for (user of users(); track user.id) {
+                    <option [ngValue]="user.id">
+                      {{ user.fullName }} · {{ label(user.role) }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <button class="btn btn-secondary" type="submit" [disabled]="savingAssign()">
+                {{ savingAssign() ? 'Updating…' : 'Update assignment' }}
+              </button>
+            </form>
+          </section>
+        }
+
+        <section class="panel side-panel status-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="eyebrow">Momentum</p>
+              <h2>Change status.</h2>
+            </div>
+          </div>
+          <form [formGroup]="statusForm" (ngSubmit)="changeStatus()" class="stack-form">
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status" formControlName="status">
+                @for (status of statuses; track status) {
+                  <option [value]="status">{{ label(status) }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="status-note">Note (optional)</label>
+              <textarea
+                id="status-note"
+                rows="3"
+                formControlName="note"
+                placeholder="Why did the status change?"
+              ></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit" [disabled]="savingStatus()">
+              {{ savingStatus() ? 'Saving…' : 'Update status' }}
+            </button>
+          </form>
+        </section>
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'activity') {
+    <div class="split-layout" appReveal>
+      <section class="panel form-panel">
+        <div class="panel-heading compact">
+          <div>
+            <p class="eyebrow">Log</p>
+            <h2>New activity.</h2>
+          </div>
+        </div>
+        <form [formGroup]="activityForm" (ngSubmit)="addActivity()" class="stack-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="activity-type">Type</label>
+              <select id="activity-type" formControlName="type">
+                @for (type of activityTypes; track type) {
+                  <option [value]="type">{{ label(type) }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="activity-date">When</label>
+              <input id="activity-date" type="datetime-local" formControlName="occurredAt" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="activity-subject">Subject *</label>
+            <input
+              id="activity-subject"
+              type="text"
+              formControlName="subject"
+              placeholder="Discovery call"
+            />
+            @if (
+              activityForm.controls.subject.invalid && activityForm.controls.subject.touched
+            ) {
+              <p class="field-error">Subject is required.</p>
+            }
+          </div>
+          <div class="field">
+            <label for="activity-details">Details</label>
+            <textarea
+              id="activity-details"
+              rows="4"
+              formControlName="details"
+              placeholder="What happened?"
+            ></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit" [disabled]="savingActivity()">
+            {{ savingActivity() ? 'Logging…' : 'Log activity' }}
+          </button>
+        </form>
+      </section>
+
+      <div class="list-stack">
+        @if (activities().length === 0) {
+          <div class="panel empty-state compact">
+            <p class="muted">No activity logged yet.</p>
+          </div>
+        }
+        @for (activity of activities(); track activity.id) {
+          <article class="panel feed-item">
+            <div class="feed-head">
+              <div>
+                <span class="badge badge-neutral">{{ label(activity.type) }}</span>
+                <strong>{{ activity.subject }}</strong>
+              </div>
+              <span class="feed-date">{{ activity.occurredAt | utcDate }}</span>
+            </div>
+            @if (activity.details) {
+              <p>{{ activity.details }}</p>
+            }
+            <span class="feed-meta">Logged by {{ activity.user.fullName }}</span>
+          </article>
+        }
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'follow-ups') {
+    <div class="split-layout" appReveal>
+      <section class="panel form-panel">
+        <div class="panel-heading compact">
+          <div>
+            <p class="eyebrow">Schedule</p>
+            <h2>Keep the thread.</h2>
+          </div>
+        </div>
+        <form [formGroup]="followUpForm" (ngSubmit)="addFollowUp()" class="stack-form">
+          <div class="field">
+            <label for="follow-up-title">Title *</label>
+            <input
+              id="follow-up-title"
+              type="text"
+              formControlName="title"
+              placeholder="Send pricing proposal"
+            />
+            @if (
+              followUpForm.controls.title.invalid && followUpForm.controls.title.touched
+            ) {
+              <p class="field-error">Title is required.</p>
+            }
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="follow-up-due">Due *</label>
+              <input id="follow-up-due" type="datetime-local" formControlName="dueAt" />
+            </div>
+            @if (canManage()) {
+              <div class="field">
+                <label for="follow-up-owner">Assigned to</label>
+                <select id="follow-up-owner" formControlName="assignedToId">
+                  <option [ngValue]="null">Me</option>
+                  @for (user of users(); track user.id) {
+                    <option [ngValue]="user.id">{{ user.fullName }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+          <div class="field">
+            <label for="follow-up-notes">Notes</label>
+            <textarea id="follow-up-notes" rows="3" formControlName="notes"></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit" [disabled]="savingFollowUp()">
+            {{ savingFollowUp() ? 'Scheduling…' : 'Schedule follow-up' }}
+          </button>
+        </form>
+      </section>
+
+      <div class="list-stack">
+        @if (followUps().length === 0) {
+          <div class="panel empty-state compact">
+            <p class="muted">No follow-ups scheduled yet.</p>
+          </div>
+        }
+        @for (followUp of followUps(); track followUp.id) {
+          <article
+            class="panel feed-item follow-up-item"
+            [class.overdue]="overdue(followUp)"
+            [class.done]="followUp.status !== 'PENDING'"
+          >
+            <div class="feed-head">
+              <div>
+                <strong>{{ followUp.title }}</strong>
+                <div class="badge-row">
+                  <span class="badge status-{{ followUp.status.toLowerCase() }}">
+                    {{ label(followUp.status) }}
+                  </span>
+                  @if (overdue(followUp)) {
+                    <span class="badge badge-danger">Overdue</span>
+                  }
+                </div>
+              </div>
+              <span class="feed-date">{{ followUp.dueAt | utcDate }}</span>
+            </div>
+            @if (followUp.notes) {
+              <p>{{ followUp.notes }}</p>
+            }
+            <div class="feed-footer">
+              <span class="feed-meta">Assigned to {{ followUp.assignedTo.fullName }}</span>
+              @if (followUp.status === 'PENDING') {
+                <div class="inline-actions">
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    [disabled]="updatingFollowUpId() === followUp.id"
+                    (click)="setFollowUpStatus(followUp, 'COMPLETED')"
+                  >
+                    Complete
+                  </button>
+                  <button
+                    class="btn btn-ghost btn-sm"
+                    type="button"
+                    [disabled]="updatingFollowUpId() === followUp.id"
+                    (click)="setFollowUpStatus(followUp, 'CANCELLED')"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'history') {
+    <section class="panel history-panel" appReveal>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">The record</p>
+          <h2>Status history.</h2>
+        </div>
+        <span class="panel-index">04</span>
+      </div>
+
+      @if (history().length === 0) {
+        <p class="muted">No status changes recorded.</p>
+      } @else {
+        <ol class="timeline">
+          @for (entry of history(); track entry.id) {
+            <li>
+              <span class="timeline-dot status-fill-{{ entry.newStatus.toLowerCase() }}"></span>
+              <div class="timeline-body">
+                <div class="timeline-head">
+                  <strong>
+                    {{ entry.oldStatus ? label(entry.oldStatus) : 'Created' }}
+                    → {{ label(entry.newStatus) }}
+                  </strong>
+                  <span class="feed-date">{{ entry.changedAt | utcDate }}</span>
+                </div>
+                @if (entry.note) {
+                  <p>{{ entry.note }}</p>
+                }
+                <span class="feed-meta">By {{ entry.changedBy.fullName }}</span>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+}

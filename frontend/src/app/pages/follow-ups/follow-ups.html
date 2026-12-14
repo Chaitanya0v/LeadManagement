@@ -1,0 +1,173 @@
+<section class="follow-head" appReveal>
+  <img
+    class="head-photo"
+    src="/images/workspace.jpg"
+    alt="Sunlit meeting room with a long table and pink chairs"
+  />
+  <div class="head-wash" aria-hidden="true"></div>
+
+  <div class="head-top">
+    <span>04 / FOLLOW-UPS</span>
+    <span>MY DESK</span>
+  </div>
+
+  <div class="head-main">
+    <div class="head-copy">
+      <h1>What comes<br /><em>next.</em></h1>
+      <p>The small, deliberate moves that keep every conversation alive.</p>
+    </div>
+
+    <div class="head-side">
+      <span class="head-count">{{ totalElements() }}</span>
+      <span class="head-count-label">{{ label(status()).toLowerCase() }} actions</span>
+      <a class="btn btn-light" routerLink="/leads">
+        Open pipeline
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M6 3h7v7" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <span class="head-caption">LM / NEXT ACTIONS / {{ page() + 1 }}</span>
+</section>
+
+<div class="follow-toolbar" appReveal="70">
+  <div class="status-tabs" role="tablist" aria-label="Follow-up status">
+    @for (status of statuses; track status) {
+      <button
+        type="button"
+        [class.active]="this.status() === status"
+        [attr.aria-selected]="this.status() === status"
+        (click)="setStatus(status)"
+      >
+        {{ label(status) }}
+      </button>
+    }
+  </div>
+  <span class="toolbar-count">{{ totalElements() }} in view</span>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">
+    <span class="spinner spinner-dark"></span>
+    Reading the desk…
+  </div>
+} @else if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+} @else if (followUps().length === 0) {
+  <div class="empty-state" appReveal>
+    <span class="empty-mark" aria-hidden="true">✓</span>
+    @if (status() === 'PENDING') {
+      <h2>The desk is clear.</h2>
+      <p>Nothing needs you right now. A rare and beautiful thing.</p>
+    } @else {
+      <h2>Nothing here.</h2>
+      <p>No follow-ups with this status.</p>
+    }
+    <a class="btn btn-secondary" routerLink="/leads">Return to pipeline</a>
+  </div>
+} @else {
+  <div class="follow-groups">
+    @for (group of groups(); track group.key) {
+      <section class="date-group" appReveal="60">
+        <header class="date-rail">
+          <span class="date-label">{{ group.label }}</span>
+          <span class="date-key">{{ group.key }}</span>
+          <span class="date-count">{{ group.items.length }}</span>
+        </header>
+
+        <div class="date-items">
+          @for (followUp of group.items; track followUp.id) {
+            <article
+              class="follow-up-row"
+              [class.overdue]="overdue(followUp)"
+              [class.done]="followUp.status !== 'PENDING'"
+            >
+              <div class="row-time">
+                <strong>{{ timeLabel(followUp.dueAt) }}</strong>
+                @if (overdue(followUp)) {
+                  <span class="badge badge-danger">Overdue</span>
+                } @else {
+                  <span class="badge status-{{ followUp.status.toLowerCase() }}">
+                    {{ label(followUp.status) }}
+                  </span>
+                }
+              </div>
+
+              <div class="row-body">
+                <a class="follow-up-title" [routerLink]="['/leads', followUp.leadId]">
+                  {{ followUp.title }}
+                </a>
+                @if (followUp.notes) {
+                  <p>{{ followUp.notes }}</p>
+                }
+                <span class="row-meta">
+                  Lead #{{ followUp.leadId }}
+                  @if (followUp.completedAt) {
+                    / Completed {{ followUp.completedAt | utcDate }}
+                  }
+                </span>
+              </div>
+
+              <div class="row-actions">
+                @if (followUp.status === 'PENDING') {
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    [disabled]="updatingId() === followUp.id"
+                    (click)="updateStatus(followUp, 'COMPLETED')"
+                  >
+                    Complete
+                  </button>
+                  <button
+                    class="btn btn-ghost btn-sm"
+                    type="button"
+                    [disabled]="updatingId() === followUp.id"
+                    (click)="updateStatus(followUp, 'CANCELLED')"
+                  >
+                    Cancel
+                  </button>
+                }
+                <a
+                  class="lead-arrow"
+                  [routerLink]="['/leads', followUp.leadId]"
+                  aria-label="View lead"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 13 13 3M6 3h7v7" />
+                  </svg>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="pagination">
+    <span class="mono small">{{ pageStart() }}–{{ pageEnd() }} of {{ totalElements() }}</span>
+    <div class="pagination-controls">
+      <span class="mono small">PAGE {{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+      <button
+        class="pager-btn"
+        type="button"
+        [disabled]="page() === 0"
+        (click)="previousPage()"
+        aria-label="Previous page"
+      >
+        ←
+      </button>
+      <button
+        class="pager-btn"
+        type="button"
+        [disabled]="page() + 1 >= totalPages()"
+        (click)="nextPage()"
+        aria-label="Next page"
+      >
+        →
+      </button>
+    </div>
+  </div>
+}

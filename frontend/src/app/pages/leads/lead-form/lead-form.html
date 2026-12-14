@@ -1,0 +1,224 @@
+<section class="form-intro" appReveal>
+  <a class="back-link" routerLink="/leads">
+    <span aria-hidden="true">←</span>
+    Back to pipeline
+  </a>
+  <p class="eyebrow">{{ isEdit ? 'Edit / 03' : 'Intake / 03' }}</p>
+  <div class="intro-row">
+    <h1>
+      @if (isEdit) {
+        Refine the<br /><em>relationship.</em>
+      } @else {
+        Begin a new<br /><em>relationship.</em>
+      }
+    </h1>
+    <p>
+      @if (isEdit) {
+        Keep the context current. Every detail sharpens the next conversation.
+      } @else {
+        Start with what you know. The small details are what make the next
+        conversation feel considered.
+      }
+    </p>
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="loading-row">
+    <span class="spinner spinner-dark"></span>
+    Loading lead…
+  </div>
+} @else {
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  <div class="form-layout">
+    <form class="editorial-form" [formGroup]="form" (ngSubmit)="submit()" appReveal="80">
+      <section class="form-section">
+        <div class="section-number">01</div>
+        <div class="section-body">
+          <div class="section-heading">
+            <h2>Contact</h2>
+            <p>Who is across the table?</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="firstName">First name *</label>
+              <input
+                id="firstName"
+                type="text"
+                formControlName="firstName"
+                autocomplete="given-name"
+              />
+              @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
+                <p class="field-error">First name is required.</p>
+              }
+            </div>
+
+            <div class="field">
+              <label for="lastName">Last name</label>
+              <input
+                id="lastName"
+                type="text"
+                formControlName="lastName"
+                autocomplete="family-name"
+              />
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+              />
+              @if (form.controls.email.invalid && form.controls.email.touched) {
+                <p class="field-error">Enter a valid email address.</p>
+              }
+            </div>
+
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                autocomplete="tel"
+              />
+            </div>
+
+            <div class="field">
+              <label for="companyName">Company</label>
+              <input
+                id="companyName"
+                type="text"
+                formControlName="companyName"
+                autocomplete="organization"
+              />
+            </div>
+
+            <div class="field">
+              <label for="jobTitle">Job title</label>
+              <input
+                id="jobTitle"
+                type="text"
+                formControlName="jobTitle"
+                autocomplete="organization-title"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-number">02</div>
+        <div class="section-body">
+          <div class="section-heading">
+            <h2>Opportunity</h2>
+            <p>What could this become?</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="source">Source</label>
+              <select id="source" formControlName="source">
+                @for (source of sources; track source) {
+                  <option [value]="source">{{ label(source) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="estimatedValue">Estimated value (USD)</label>
+              <input
+                id="estimatedValue"
+                type="number"
+                min="0"
+                step="100"
+                formControlName="estimatedValue"
+                placeholder="0"
+              />
+              @if (
+                form.controls.estimatedValue.invalid &&
+                form.controls.estimatedValue.touched
+              ) {
+                <p class="field-error">Value cannot be negative.</p>
+              }
+            </div>
+
+            @if (auth.isManagerOrAdmin()) {
+              <div class="field">
+                <label for="assignedToId">Assigned to</label>
+                <select id="assignedToId" formControlName="assignedToId">
+                  <option [ngValue]="null">Unassigned</option>
+                  @for (user of users(); track user.id) {
+                    <option [ngValue]="user.id">
+                      {{ user.fullName }} · {{ label(user.role) }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+
+          <div class="field notes-field">
+            <label for="requirements">Requirements / notes</label>
+            <textarea
+              id="requirements"
+              rows="5"
+              formControlName="requirements"
+              placeholder="Context, timing, constraints, or the detail worth remembering…"
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <span class="form-note">* Required field</span>
+        <div class="action-buttons">
+          <a class="btn btn-secondary" routerLink="/leads">Cancel</a>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner"></span>
+              Saving…
+            } @else {
+              {{ isEdit ? 'Save changes' : 'Create lead' }}
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="form-aside" appReveal="140">
+      <figure class="aside-photo">
+        <img
+          class="photo"
+          src="/images/lounge.jpg"
+          alt="Glass-walled office corridor with a lounge area"
+        />
+        <figcaption>
+          <span>01 / INTAKE</span>
+          <strong>The conversation<br />starts before the call.</strong>
+        </figcaption>
+      </figure>
+
+      <div class="aside-note">
+        <p class="eyebrow">A good beginning</p>
+        <h2>Three details<br />that matter.</h2>
+        <ol>
+          <li><span>01</span> A name and a company.</li>
+          <li><span>02</span> The context behind the interest.</li>
+          <li><span>03</span> A value to anchor the conversation.</li>
+        </ol>
+      </div>
+
+      <div class="aside-foot">
+        <span>LM / PRIVATE DEAL DESK</span>
+        <span>EST. 2026</span>
+      </div>
+    </aside>
+  </div>
+}

@@ -1,0 +1,197 @@
+<section class="dashboard-hero" appReveal>
+  <div class="hero-copy">
+    <p class="eyebrow">{{ todayLabel }} / Hello, {{ firstName() }}</p>
+    <h1>Pipeline<br /><em>in focus.</em></h1>
+    <p class="hero-intro">
+      A considered view of every relationship, every open conversation, and what
+      deserves your attention next.
+    </p>
+
+    <div class="hero-actions">
+      <a class="btn btn-secondary" routerLink="/leads">
+        Open pipeline
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M6 3h7v7" />
+        </svg>
+      </a>
+      <a class="btn btn-ghost" routerLink="/follow-ups">My follow-ups</a>
+    </div>
+
+    <div class="hero-foot">
+      <span>01 / OVERVIEW</span>
+      <span>{{ summary()?.totalLeads ?? 0 }} RELATIONSHIPS IN VIEW</span>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <figure class="hero-photo-main">
+      <img
+        class="photo"
+        src="/images/interior.jpg"
+        alt="Curved modern building opening to the sky"
+      />
+    </figure>
+    <figure class="hero-photo-small">
+      <img
+        class="photo"
+        src="/images/workspace.jpg"
+        alt="Sunlit meeting room with a long table and pink chairs"
+      />
+    </figure>
+
+    <div class="floating-stat">
+      <span class="eyebrow">Open pipeline</span>
+      @if (loading()) {
+        <strong>—</strong>
+      } @else {
+        <strong>{{ (summary()?.openPipelineValue ?? 0) | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+      }
+      <span class="floating-meta">Excludes won and lost</span>
+    </div>
+
+    <div class="overdue-chip" [class.has-overdue]="(summary()?.overdueFollowUps ?? 0) > 0">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>
+        <strong>{{ summary()?.overdueFollowUps ?? 0 }}</strong>
+        overdue follow-ups
+      </span>
+    </div>
+
+    <span class="hero-index">LM / DEAL DESK / 2026</span>
+  </div>
+</section>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+<section class="kpi-grid" aria-label="Pipeline summary">
+  <article class="kpi-card" appReveal="60">
+    <div class="kpi-top">
+      <span class="kpi-index">01</span>
+      <span class="kpi-label">Total leads</span>
+    </div>
+    <strong class="kpi-number">{{ summary()?.totalLeads ?? 0 }}</strong>
+    <p>Across your visible desk</p>
+  </article>
+
+  <article class="kpi-card" appReveal="100">
+    <div class="kpi-top">
+      <span class="kpi-index">02</span>
+      <span class="kpi-label">Open pipeline</span>
+    </div>
+    <strong class="kpi-number">
+      {{ (summary()?.openPipelineValue ?? 0) | currency: 'USD' : 'symbol' : '1.0-0' }}
+    </strong>
+    <p>Excludes won and lost</p>
+  </article>
+
+  <article class="kpi-card kpi-alert" appReveal="140">
+    <div class="kpi-top">
+      <span class="kpi-index">03</span>
+      <span class="kpi-label">Overdue</span>
+    </div>
+    <strong class="kpi-number">{{ summary()?.overdueFollowUps ?? 0 }}</strong>
+    <p>Pending and past due</p>
+  </article>
+
+  <article class="kpi-card kpi-dark" appReveal="180">
+    <div class="kpi-top">
+      <span class="kpi-index">04</span>
+      <span class="kpi-label">Win rate</span>
+    </div>
+    <strong class="kpi-number">{{ winRate() }}<small>%</small></strong>
+    <p>{{ wonCount() }} won of {{ summary()?.totalLeads ?? 0 }}</p>
+  </article>
+</section>
+
+<section class="analysis-grid">
+  <div class="card pipeline-card" appReveal="80">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Pipeline composition</p>
+        <h2>Where the deals sit.</h2>
+      </div>
+      <a class="text-link" routerLink="/leads">
+        All leads
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M6 3h7v7" />
+        </svg>
+      </a>
+    </div>
+
+    <div class="segmented" aria-hidden="true">
+      @for (status of statuses; track status) {
+        @if (count(status) > 0) {
+          <span
+            class="segment status-fill-{{ status.toLowerCase() }}"
+            [style.width.%]="share(status)"
+          ></span>
+        }
+      }
+    </div>
+
+    <div class="status-list">
+      @for (status of statuses; track status) {
+        <div class="status-row">
+          <span class="status-name">
+            <span class="status-dot status-fill-{{ status.toLowerCase() }}"></span>
+            {{ label(status) }}
+          </span>
+          <div class="status-track">
+            <span
+              class="status-fill-bar status-fill-{{ status.toLowerCase() }}"
+              [style.width.%]="share(status)"
+            ></span>
+          </div>
+          <strong>{{ count(status) }}</strong>
+        </div>
+      }
+    </div>
+  </div>
+
+  <aside class="next-card" appReveal="140">
+    <div class="section-head next-head">
+      <div>
+        <p class="eyebrow">Desk notes</p>
+        <h2>Next actions.</h2>
+      </div>
+      <a class="text-link" routerLink="/follow-ups">View all</a>
+    </div>
+
+    @if (loading()) {
+      <div class="next-empty">
+        <span class="spinner"></span>
+        Reading the desk…
+      </div>
+    } @else if (nextFollowUps().length === 0) {
+      <div class="next-empty">
+        <span class="next-empty-mark">✓</span>
+        <h3>All clear.</h3>
+        <p>Nothing pending. Enjoy the quiet.</p>
+      </div>
+    } @else {
+      <div class="next-list">
+        @for (followUp of nextFollowUps(); track followUp.id) {
+          <a
+            class="next-item"
+            [routerLink]="['/leads', followUp.leadId]"
+            [class.overdue]="overdue(followUp)"
+          >
+            <span class="next-dot" aria-hidden="true"></span>
+            <span class="next-copy">
+              <strong>{{ followUp.title }}</strong>
+              <small>Lead #{{ followUp.leadId }}</small>
+            </span>
+            <span class="next-when">{{ shortDue(followUp.dueAt) }}</span>
+          </a>
+        }
+      </div>
+    }
+
+    <div class="next-foot">
+      <span>LM / FOLLOW-UPS</span>
+      <a routerLink="/follow-ups">Open list ↗</a>
+    </div>
+  </aside>
+</section>

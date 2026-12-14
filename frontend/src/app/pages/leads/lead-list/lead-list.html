@@ -1,0 +1,214 @@
+<section class="list-head" appReveal>
+  <img
+    class="head-photo"
+    src="/images/architecture.jpg"
+    alt="Skyscrapers seen from street level against a pale sky"
+  />
+  <div class="head-wash" aria-hidden="true"></div>
+
+  <div class="head-top">
+    <span>02 / PIPELINE</span>
+    <span>LIVE VIEW</span>
+  </div>
+
+  <div class="head-main">
+    <div class="head-copy">
+      <h1>Every lead,<br /><em>in the room.</em></h1>
+      <p>
+        Search the full picture, filter the noise, and move the conversations that
+        matter.
+      </p>
+    </div>
+
+    <div class="head-side">
+      <span class="head-count">{{ totalElements() }}</span>
+      <span class="head-count-label">relationships in view</span>
+      <a class="btn btn-light" routerLink="/leads/new">
+        New lead
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M6 3h7v7" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <span class="head-caption">ARCHIVE / LEAD MANAGEMENT / {{ page() + 1 }}</span>
+</section>
+
+<section class="filter-panel" appReveal="70">
+  <div class="filter-top">
+    <p class="eyebrow">Refine the view</p>
+    <button class="reset-link" type="button" (click)="clearFilters()">
+      Reset filters
+    </button>
+  </div>
+
+  <div class="filters-grid">
+    <div class="field">
+      <label for="status-filter">Status</label>
+      <select id="status-filter" [(ngModel)]="statusFilter" (change)="applyFilters()">
+        <option value="">All statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ label(status) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="source-filter">Source</label>
+      <select id="source-filter" [(ngModel)]="sourceFilter" (change)="applyFilters()">
+        <option value="">All sources</option>
+        @for (source of sources; track source) {
+          <option [value]="source">{{ label(source) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (auth.isManagerOrAdmin()) {
+      <div class="field">
+        <label for="assigned-filter">Assigned to</label>
+        <select
+          id="assigned-filter"
+          [(ngModel)]="assignedToFilter"
+          (change)="applyFilters()"
+        >
+          <option [ngValue]="null">Anyone</option>
+          @for (user of users(); track user.id) {
+            <option [ngValue]="user.id">{{ user.fullName }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="field search-field">
+      <label for="search-filter">Search</label>
+      <div class="search-row">
+        <input
+          id="search-filter"
+          type="search"
+          [(ngModel)]="search"
+          (keyup.enter)="applyFilters()"
+          placeholder="Name, email, phone, company"
+        />
+        <button class="btn btn-primary btn-sm" type="button" (click)="applyFilters()">
+          Search
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="loading-row">
+    <span class="spinner spinner-dark"></span>
+    Loading the desk…
+  </div>
+} @else if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+} @else if (leads().length === 0) {
+  <div class="empty-state" appReveal>
+    <span class="empty-index">00</span>
+    <h2>No matches.</h2>
+    <p>Try widening the filters, or begin a new relationship.</p>
+    <a class="btn btn-primary" routerLink="/leads/new">Create lead</a>
+  </div>
+} @else {
+  <section class="results" appReveal="110">
+    <div class="table-meta">
+      <p class="eyebrow">Directory</p>
+      <span>{{ pageStart() }}–{{ pageEnd() }} of {{ totalElements() }}</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table editorial-table">
+        <thead>
+          <tr>
+            <th>Lead</th>
+            <th class="hide-mobile">Contact</th>
+            <th>Status</th>
+            <th class="hide-tablet">Source</th>
+            <th>Value</th>
+            <th class="hide-tablet">Assigned</th>
+            <th class="hide-mobile">Created</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lead of leads(); track lead.id) {
+            <tr>
+              <td>
+                <div class="lead-cell">
+                  <span class="lead-avatar">{{ initials(lead) }}</span>
+                  <span class="lead-identity">
+                    <a class="lead-name" [routerLink]="['/leads', lead.id]">
+                      {{ lead.firstName }} {{ lead.lastName }}
+                    </a>
+                    <small>{{ lead.companyName || 'Independent' }}</small>
+                  </span>
+                </div>
+              </td>
+              <td class="hide-mobile">
+                <div class="contact-line">{{ lead.email || '—' }}</div>
+                <div class="contact-line muted">{{ lead.phone || '—' }}</div>
+              </td>
+              <td>
+                <span class="badge status-{{ lead.status.toLowerCase() }}">
+                  {{ label(lead.status) }}
+                </span>
+              </td>
+              <td class="hide-tablet muted">{{ label(lead.source) }}</td>
+              <td class="value-cell">
+                {{ lead.estimatedValue | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="hide-tablet">
+                @if (lead.assignedTo) {
+                  {{ lead.assignedTo.fullName }}
+                } @else {
+                  <span class="muted">Unassigned</span>
+                }
+              </td>
+              <td class="hide-mobile muted small">{{ lead.createdAt | utcDate }}</td>
+              <td class="actions-cell">
+                <a
+                  class="row-arrow"
+                  [routerLink]="['/leads', lead.id]"
+                  [attr.aria-label]="'Open ' + lead.firstName"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 13 13 3M6 3h7v7" />
+                  </svg>
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span class="mono small">
+        Page {{ page() + 1 }} / {{ totalPages() || 1 }}
+      </span>
+      <div class="pagination-controls">
+        <button
+          class="pager-btn"
+          type="button"
+          (click)="previousPage()"
+          [disabled]="page() === 0"
+          aria-label="Previous page"
+        >
+          ←
+        </button>
+        <button
+          class="pager-btn"
+          type="button"
+          (click)="nextPage()"
+          [disabled]="page() + 1 >= totalPages()"
+          aria-label="Next page"
+        >
+          →
+        </button>
+      </div>
+    </div>
+  </section>
+}
